@@ -33,39 +33,28 @@ jobs:
           unzip -q Lisa-Android-Starter.zip -d /tmp/lisa-project
           cp -R /tmp/lisa-project/LisaAndroidStarter/. .
 
-      - name: Fix Java and Kotlin targets
+      - name: Configure Android JVM targets
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
+          cat >> app/build.gradle.kts <<'EOF'
 
-          p = Path("app/build.gradle.kts")
-          if not p.exists():
-              raise SystemExit("app/build.gradle.kts not found")
-
-          s = p.read_text()
-          s = s.replace("JavaVersion.VERSION_1_8", "JavaVersion.VERSION_17")
-          s = s.replace("JavaVersion.VERSION_8", "JavaVersion.VERSION_17")
-
-          if "tasks.withType<JavaCompile>()" not in s:
-              s += """
-          
-          tasks.withType<JavaCompile>().configureEach {
-              sourceCompatibility = "17"
-              targetCompatibility = "17"
+          android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
           }
-          """
 
-          if "tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>()" not in s:
-              s += """
-          
           tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-              kotlinOptions.jvmTarget = "17"
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
           }
-          """
+          EOF
 
-          p.write_text(s)
-          print("JVM targets configured")
-          PY
+      - name: Verify JVM targets
+        run: |
+          grep -n -A5 "compileOptions" app/build.gradle.kts
+          grep -n -A3 "jvmTarget" app/build.gradle.kts
 
       - name: Build APK
         run: gradle :app:assembleDebug
