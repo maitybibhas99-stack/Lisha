@@ -33,7 +33,7 @@ jobs:
           unzip -q Lisa-Android-Starter.zip -d /tmp/lisa-project
           cp -R /tmp/lisa-project/LisaAndroidStarter/. .
 
-      - name: Fix JVM targets
+      - name: Fix Java and Kotlin targets
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -46,22 +46,25 @@ jobs:
           s = s.replace("JavaVersion.VERSION_1_8", "JavaVersion.VERSION_17")
           s = s.replace("JavaVersion.VERSION_8", "JavaVersion.VERSION_17")
 
-          block = """
+          if "tasks.withType<JavaCompile>()" not in s:
+              s += """
+          
           tasks.withType<JavaCompile>().configureEach {
               sourceCompatibility = "17"
               targetCompatibility = "17"
           }
+          """
 
+          if "tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>()" not in s:
+              s += """
+          
           tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
               kotlinOptions.jvmTarget = "17"
           }
           """
 
-          if "sourceCompatibility = \\"17\\"" not in s:
-              s += "\\n" + block
-
           p.write_text(s)
-          print("Java and Kotlin targets aligned to 17")
+          print("JVM targets configured")
           PY
 
       - name: Build APK
